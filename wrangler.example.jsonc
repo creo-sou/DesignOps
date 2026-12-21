@@ -1,0 +1,19 @@
+{
+  "name": "dojah-designops",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "designops-production",
+    "database_id": "REPLACE_WITH_NEW_DATABASE_ID",
+    "migrations_dir": "drizzle"
+  }],
+  "triggers": {"crons": ["0 15 * * *"]},
+  "vars": {
+    "PUBLIC_ORIGIN": "https://REPLACE_WITH_WORKER_OR_CUSTOM_DOMAIN",
+    "POLICY_AUD": "REPLACE_WITH_ACCESS_APPLICATION_AUDIENCE",
+    "OWNER_EMAIL": "REPLACE_WITH_VERIFIED_LEAD_EMAIL"
+  }
+}
