@@ -27,7 +27,7 @@ assert.equal((await(await req('/api/state')).json()).role,'lead');assert.equal((
 identity={sub:'lead-id',email:'changed@example.com',name:'Lead'};
 assert.equal((await req('/api/state')).status,401);
 identity={sub:'outsider',email:'outsider@example.com',name:'Outsider'};
-assert.equal((await req('/brief/'+env.BRIEF_TOKEN)).status,403);
+assert.equal((await req('/brief/'+env.BRIEF_TOKEN)).status,303);
 identity={sub:'requester',email:'requester@example.com',name:'Requester'};
 assert.equal((await req('/brief/'+env.BRIEF_TOKEN)).status,200);assert.equal((await req('/api/state')).status,401);
 await pg.close();console.log('PASS: Netlify server-verified identity bridge and exact-email binding with PostgreSQL.');

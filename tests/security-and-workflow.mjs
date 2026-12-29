@@ -94,7 +94,7 @@ const sign=async data=>{const raw=new URLSearchParams({payload:JSON.stringify(da
 async function interact(data,expect=200,invalid=false){let {raw,ts,sig}=await sign(data);const r=await worker.fetch(new Request(origin+"/api/slack/actions",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","x-slack-request-timestamp":ts,"x-slack-signature":invalid?"v0="+"0".repeat(64):sig},body:raw}),env,ctx);assert.equal(r.status,expect);return await r.json()}
 let working=buttons.find(x=>x.text.text==="On it");
 const payload={type:"block_actions",team:{id:"T_TEST"},user:{id:"U_B"},trigger_id:"test-action-1",actions:[working]};
-await interact(payload,401,true);await interact({...payload,user:{id:"U_UNKNOWN"}},403);
+await interact(payload,401,true);await interact({...payload,user:{id:"U_UNKNOWN"}},403);await interact({...payload,team:{id:"T_WRONG"}},403);
 assert.match((await interact(payload)).text,/Recorded: On it/);
 assert.match((await interact(payload)).text,/already been recorded/);
 sCheck=await st(lead);ch=sCheck.checkins.find(c=>c.request===next.id&&c.date===workDate);assert.equal(ch.response,"working");assert.equal(sCheck.requests.find(x=>x.id===next.id).status,"In progress");
@@ -102,7 +102,20 @@ let ready=buttons.find(x=>x.text.text==="Done with design");assert.match((await 
 assert.equal((await st(lead)).requests.find(x=>x.id===next.id).status,"In progress");
 await req("/api/checkin",{who:dbUser,body:{request:next.id,date:workDate,stage:"ready",evidence:"https://example.com/review"},expect:200});assert.equal((await st(lead)).requests.find(x=>x.id===next.id).status,"Internal review");
 assert.equal((await st(lead)).checkins.find(c=>c.request===next.id&&c.date===workDate).response,"ready");
-globalThis.fetch=realFetch;globalThis.Date=RealDate;
+// The lead-only dashboard surfaces non-secret settings, and the configured channel only receives minimal brief IDs.
+env.SLACK_NOTIFY_CHANNEL_ID="C_TEST";
+assert.equal((await st(lead)).slackIntegration.briefs,true);
+assert.equal((await st(dbUser)).slackIntegration,undefined);
+assert.ok(!JSON.stringify(await st(lead)).includes(env.SLACK_BOT_TOKEN));
+assert.match((await req("/lead",{who:lead,expect:200})).text,/Slack integration/);
+let pending=[];ctx.waitUntil=p=>pending.push(p);
+const briefForSlack={...brief,token:new URL(newLink).pathname.slice(7),submissionId:crypto.randomUUID(),title:"PRIVATE TITLE FOR TEST"};
+const notify=(await req("/api/submit",{body:briefForSlack,expect:201})).data;await Promise.all(pending);
+assert.ok(posts.some(p=>p.channel==="C_TEST"&&p.text.includes(notify.id)&&!p.text.includes(briefForSlack.title)));
+let matching=posts.length;await req("/api/submit",{body:briefForSlack,expect:201});await Promise.all(pending);assert.equal(posts.length,matching);
+const originalMock=globalThis.fetch;globalThis.fetch=async(url,opts)=>String(url).endsWith("/auth.test")?Response.json({ok:true,team_id:"T_WRONG"}):originalMock(url,opts);
+await req("/api/submit",{body:{...briefForSlack,submissionId:crypto.randomUUID()},expect:201});await Promise.all(pending);assert.equal(posts.length,matching);
+delete env.SLACK_DM_ENABLED;delete env.SLACK_NOTIFY_CHANNEL_ID;globalThis.fetch=realFetch;globalThis.Date=RealDate;
 console.log("PASS: assignment alerts, role-scoped quick check-ins, protected scheduled writer, daily dedupe, native Slack payload, signed callbacks, outsider rejection, replay protection, recorded stages and evidence-based review.");
 
 

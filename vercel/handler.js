@@ -7,10 +7,11 @@ const secret=v=>typeof v==='string'&&v.length>=32;
 const originOk=o=>{try{const u=new URL(o);return u.protocol==='https:'&&u.origin===o&&!u.username&&!u.password}catch{return false}};
 const paths=new Set(['/api/submit','/api/state','/api/checkin','/api/alerts/read','/api/member','/api/request']);
 function configured(e,provider){const values=[e.SESSION_SECRET,e.CRON_SECRET,e.BRIEF_TOKEN,e.BOOTSTRAP_TOKEN];return originOk(e.PUBLIC_ORIGIN)&&validEmail(e.OWNER_EMAIL)&&values.every(secret)&&new Set(values).size===values.length&&(provider==="netlify"||!!e.GOOGLE_CLIENT_ID&&!!e.GOOGLE_CLIENT_SECRET)&&e.DB}
-const canSubmit=(email,e)=>email===e.OWNER_EMAIL.toLowerCase()||(e.REQUESTER_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).includes(email);
+export const requesterDomainAllowed=(email,e)=>validEmail(email)&&typeof e.REQUESTER_DOMAIN==='string'&&/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(e.REQUESTER_DOMAIN)&&email.toLowerCase().split('@').at(-1)===e.REQUESTER_DOMAIN.toLowerCase();
+const canSubmit=(email,e)=>email===e.OWNER_EMAIL.toLowerCase()||(e.REQUESTER_EMAILS||'').split(',').map(s=>s.trim().toLowerCase()).includes(email)||requesterDomainAllowed(email,e);
 // Only allow the precise authenticated bridge. Legacy Sites service and Slack
 // ingress, setup fallback and unrecognized API aliases remain closed.
-export function createHandler(env,{verifyIdentity=googleIdentity,job=dailyCheckinJob,provider="google",resolveIdentity}={}){
+export function createHandler(env,{verifyIdentity=googleIdentity,job=dailyCheckinJob,provider="google",resolveIdentity,context={}}={}){
  return async req=>{
   const u=new URL(req.url),p=u.pathname,m=req.method;
   if(!configured(env,provider)||provider==="netlify"&&typeof resolveIdentity!=="function")return fail('Workspace setup is incomplete.',503);
@@ -46,7 +47,14 @@ export function createHandler(env,{verifyIdentity=googleIdentity,job=dailyChecki
     if(m!=='GET')return fail('Access denied.');
     return redirect((provider==='netlify'?'/login.html?next=':'/auth/login?next=')+encodeURIComponent(target(p+u.search,env.PUBLIC_ORIGIN)));
   }
-  if(intake&&!canSubmit(who.email,env))return fail('This email is not approved to submit briefs. Contact your design lead.');
+  if(intake&&!canSubmit(who.email,env)){
+   if(provider==='netlify'&&m==='GET')return redirect('/login.html?action=switch&next='+encodeURIComponent(target(p+u.search,env.PUBLIC_ORIGIN)));
+   return fail('Use your verified Dojah work email to submit a brief. Contact your design lead for help.');
+  }
+  if(provider==='netlify'&&p==='/'&&requesterDomainAllowed(who.email,env)&&who.email!==env.OWNER_EMAIL.toLowerCase()){
+   const m=await env.DB.prepare('SELECT id FROM members WHERE email=? AND active=1').bind(who.email).first();
+   if(!m)return redirect('/brief');
+  }
   const h=new Headers(req.headers);for(const k of [...h.keys()])if(k.startsWith('oai-authenticated-')||k==='x-designops-service'||k==='oai-sites-authorization')h.delete(k);
   h.set('oai-authenticated-user-id',provider+':'+who.sub);h.set('oai-authenticated-user-email',who.email);
   h.set('oai-authenticated-user-full-name',encodeURIComponent(who.name));h.set('oai-authenticated-user-full-name-encoding','percent-encoded-utf-8');
@@ -59,6 +67,6 @@ export function createHandler(env,{verifyIdentity=googleIdentity,job=dailyChecki
    }catch{return fail('Invalid request.',400)}
   }
   const params={method:m,headers:h};if(!['GET','HEAD'].includes(m)&&body!==null){params.body=body;params.duplex='half'}
-  return core.fetch(new Request(req.url,params),env,{});
+  return core.fetch(new Request(req.url,params),env,context);
  };
 }

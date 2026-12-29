@@ -1,0 +1,11 @@
+# Slack integration (company-approved installation only)
+
+The design lead dashboard contains a Slack integration page with connection status, callback URL, setup steps, and links to delivery history. It remains disconnected until Dojah's workspace administrator approves and installs an internal Slack app. Netlify production secrets must not be pasted in ChatGPT, a dashboard form, or the public repository.
+
+1. Open https://api.slack.com/apps, create a new internal app in the approved Dojah workspace, request bot scopes chat:write, users:read.email, and im:write. Install to the approved workspace and add the bot to the authorized internal channel for new brief alerts.
+2. Add protected production-only Netlify environment variables: SLACK_BOT_TOKEN (bot token, secret), SLACK_TEAM_ID (exact workspace ID), SLACK_NOTIFY_CHANNEL_ID (the authorized channel ID, optional if DMs only), and SLACK_DM_ENABLED=true. Redeploy. No personal Slack token or webhook is used, and the app verifies the bot's workspace via auth.test before any sends.
+3. For direct stage buttons, configure Slack Interactivity Request URL https://YOUR_PRODUCTION_HOST/api/slack/actions. Store SLACK_SIGNING_SECRET as a protected secret and set SLACK_INTERACTIVITY_ENABLED=true. Redeploy. The callback verifies the actual request bytes/signature/timestamp, workspace ID, recipient Slack user, active assigned designer, and replay receipt. Quick-check-in links work when buttons are disabled.
+4. Test a marked practice assignment with a joined designer who has consented to receive reminders. Confirm 4 p.m. WAT check-ins and native button recording. A correctly configured but uninstalled, invalid or workspace-mismatched token cannot send. Review delivery statuses: sent, failed, or uncertain (do not retry uncertain deliveries blindly). New brief channel notices contain a request ID only, never project names, email addresses, Google Doc links, or brief details.
+5. Disable SLACK_DM_ENABLED and redeploy to disconnect channel and DM delivery. Remove the app from Slack if the company revokes approval.
+
+Official documentation: https://docs.slack.dev/reference/methods/auth.test/ , https://docs.slack.dev/reference/methods/users.lookupByEmail/ , https://docs.slack.dev/reference/methods/chat.postMessage/ , https://docs.slack.dev/reference/methods/conversations.open/ .

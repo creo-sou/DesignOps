@@ -7,7 +7,7 @@
     "node": "24.x"
   },
   "scripts": {
-    "test": "node tests/security-and-workflow.mjs && node tests/access-boundary.mjs && DESIGNOPS_TEST_DB=libsql node tests/security-and-workflow.mjs && node tests/vercel-boundary.mjs && DESIGNOPS_TEST_DB=postgres node tests/security-and-workflow.mjs && node tests/netlify-boundary.mjs && node tests/netlify-session.mjs",
+    "test": "node tests/security-and-workflow.mjs && node tests/access-boundary.mjs && DESIGNOPS_TEST_DB=libsql node tests/security-and-workflow.mjs && node tests/vercel-boundary.mjs && DESIGNOPS_TEST_DB=postgres node tests/security-and-workflow.mjs && node tests/netlify-boundary.mjs && node tests/netlify-session.mjs && node tests/brief-access.mjs && node tests/netlify-slack-config.mjs",
     "check": "node --check worker/index.js && node --check worker/core.js && node --check api/index.js && npm test",
     "migrate:turso": "node scripts/migrate-turso.mjs"
   },

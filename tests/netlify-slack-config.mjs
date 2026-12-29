@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {slackEnv} from '../netlify/lib/slack.js';
+const e={SLACK_DM_ENABLED:'true',SLACK_BOT_TOKEN:'xoxb-fake-test-only',SLACK_TEAM_ID:'TAB123',SLACK_NOTIFY_CHANNEL_ID:'CAB456',SLACK_INTERACTIVITY_ENABLED:'true',SLACK_SIGNING_SECRET:'a'.repeat(32)};
+assert.deepEqual(slackEnv({}),{});
+assert.deepEqual(slackEnv({...e,SLACK_DM_ENABLED:'false'}),{});
+assert.deepEqual(slackEnv({...e,SLACK_BOT_TOKEN:'xoxp-test-user-token'}),{});
+assert.deepEqual(slackEnv({...e,SLACK_TEAM_ID:'https://bad.example'}),{});
+assert.equal(slackEnv({...e,SLACK_NOTIFY_CHANNEL_ID:'http://bad.example'}).SLACK_NOTIFY_CHANNEL_ID,undefined);
+assert.equal(slackEnv({...e,SLACK_SIGNING_SECRET:'bad'}).SLACK_INTERACTIVITY_ENABLED,'false');
+assert.equal(slackEnv(e).SLACK_INTERACTIVITY_ENABLED,'true');
+assert.equal(slackEnv(e).SLACK_NOTIFY_CHANNEL_ID,'CAB456');
+console.log('PASS: Netlify Slack integration config is opt-in, bot-only, exact workspace/channel ID, signed interaction secret validated.');
