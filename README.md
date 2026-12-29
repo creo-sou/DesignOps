@@ -54,3 +54,14 @@ The same application core now runs as a Vercel Node.js function with Turso/libSQ
 7. Real Slack callbacks and external assistant monitoring remain disabled on this independent deployment until the organization approves and configures the integrations. The existing private Sites pilot is unaffected; do not transfer live data without authorization.
 
 Official setup references: [Vercel Functions](https://vercel.com/docs/functions/runtimes/node-js), [Turso Marketplace](https://vercel.com/marketplace/tursocloud/database), [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), [Vercel cron security](https://vercel.com/docs/cron-jobs/manage-cron-jobs).
+
+## Deploy to Netlify (current production target)
+
+Use the same Turso/libSQL database, verified Google login and production-only configuration above. Netlify's functions map directly to the lead, designer, briefing, authentication and API routes; native scheduled functions run the daily job at 15:00 UTC without a public cron endpoint.
+
+1. Create a Netlify project from this repository in an approved account. The root `netlify.toml` sets Node.js 24, tests before builds, a generated empty publish directory and the server-side functions directory.
+2. Provision a **fresh** company-approved Turso database and Google OAuth web client. Set the production site URL and its exact `/auth/callback` in the Google OAuth client.
+3. Set the Vercel section's required environment variables (same names) in Netlify's production **Functions** environment, and run `npm run migrate:turso` in a trusted environment with the fresh database credentials. Keep all keys out of Git and avoid granting production secrets to deploy previews. Set an explicit requester email allowlist.
+4. Deploy; verify real lead, designer and requester sign-ins, authorization denial, and a persisted practice brief. Verify the scheduled job. The application remains private even though the code is public. The existing Sites pilot and data are not automatically migrated.
+
+See [Netlify function routing](https://docs.netlify.com/build/functions/configuration/) and [scheduled functions](https://docs.netlify.com/build/functions/scheduled-functions/). Netlify's free plan can host commercial low-traffic projects within its credit limit; do not enable paid usage or automatic recharge without approval.

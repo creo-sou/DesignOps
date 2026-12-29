@@ -1,4 +1,4 @@
-import {createClient} from '@libsql/client';
+import {createClient} from '@libsql/client/web';
 import {database} from '../vercel/db.js';
 import {createHandler} from '../vercel/handler.js';
 let client;
