@@ -4,7 +4,7 @@ Internal brand-design operations hub: briefs, scope and priority, designer assig
 
 ## Security and data
 
-This standalone checkout contains application source and schema only, not the existing hosted pilot's database, secrets, identities or invite links. Do not upload real company data to an unapproved account. Use a private repository and a company-approved hosting account. The standalone authentication wrapper denies all traffic without an actual Cloudflare Access authenticated context, matching application audience, and production origin. The app then enforces its own lead/designer/requester permissions. Forged proxy identity headers cannot authorize requests.
+This standalone checkout contains application source and schema only, not the existing hosted pilot's database, secrets, identities or invite links. Do not upload real company data to an unapproved account. Public source is safe only while it contains no real records, identity lists, or credentials. Keep the deployed app and database private and use a company-approved hosting account. The standalone authentication wrapper denies all traffic without an actual Cloudflare Access authenticated context, matching application audience, and production origin. The app then enforces its own lead/designer/requester permissions. Forged proxy identity headers cannot authorize requests.
 
 The old Sites infrastructure is not used by this deployment. Its service and MCP ingress are intentionally disabled. Slack interactivity requires a separately approved signed callback design and is not enabled. Existing Eliora monitoring continues for the Sites pilot only until a new approved connection is installed and tested.
 
@@ -20,7 +20,7 @@ Tests use isolated in-memory SQLite and synthetic identities; they never contact
 
 ## Deploy to a company-controlled Cloudflare Worker
 
-1. Create a private GitHub repository and connect it to the company-approved Cloudflare account. Cloudflare Workers + D1 match the current code; Vercel would need a different database and auth adapter.
+1. Connect the repository to a company-approved Cloudflare account. For Vercel, follow the separate instructions below instead.
 2. Create a new D1 database. Copy `wrangler.example.jsonc` to `wrangler.jsonc` and set its database ID and the eventual production origin. Do not use the pilot's IDs.
 3. Enable Zero Trust, protect the **entire Worker** (all traffic, including alternate hostnames) with Cloudflare Access. Configure only approved work emails or an explicitly approved company identity policy. Set the exact application's audience tag in `POLICY_AUD`.
 4. Set `OWNER_EMAIL` to the design lead's verified work email. Generate two independent random secrets of at least 32 characters and set them through Cloudflare's secret manager as `BRIEF_TOKEN` and `BOOTSTRAP_TOKEN`. Do not commit secrets.
@@ -39,3 +39,18 @@ Cloudflare docs:
 - https://developers.cloudflare.com/workers/configuration/cloudflare-access/
 - https://developers.cloudflare.com/d1/get-started/
 - https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/
+
+
+## Deploy to Vercel (preferred alternative)
+
+The same application core now runs as a Vercel Node.js function with Turso/libSQL storage and Google OpenID Connect. All data routes require validated identity, exact-email role access, same-origin writes and the server-side database. The requester link also requires an explicitly approved email. Unconfigured deployments deny access rather than exposing sample or real data.
+
+1. Use Dojah's authorized Vercel Pro or Enterprise team (Hobby is for personal, non-commercial use). Create a project from this repository with Framework Preset **Other**. Node.js 24 is configured.
+2. Add a **new Turso Cloud database** through Vercel Marketplace, connected only to the production environment. It supplies `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. Apply the schema from a trusted administrator environment using `npm run migrate:turso` with those credentials available securely in the environment. Never use production secrets in preview builds.
+3. Create a Google OAuth web client in a company-approved Google Cloud project. Configure the consent screen for the approved users, add the exact production callback `https://YOUR-PRODUCTION-DOMAIN/auth/callback`, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in Production. Google Workspace accounts must have an authoritative verified email; personal Gmail addresses work only when explicitly authorized. The verified Google subject binds each invited designer on first login.
+4. Set `PUBLIC_ORIGIN` to the exact HTTPS production origin (no trailing slash) and `OWNER_EMAIL` to the verified design lead's email; set `REQUESTER_EMAILS` to comma-separated, explicitly approved requester work addresses. The lead can invite designers by work email from the dashboard. Use protected environment settings for all of these values, not the public repository.
+5. Generate independent cryptographically random 32+ character values and set `SESSION_SECRET`, `BRIEF_TOKEN`, `BOOTSTRAP_TOKEN`, and `CRON_SECRET` in Production. Access is granted via Google login, not the bootstrap code; the existing Sites bootstrap endpoint is disabled. Do not publish the briefing URL or credentials.
+6. Deploy. Verify the production URL, unauthenticated login redirect, authorized lead, independent designer and approved requester accounts, rejection of unauthorized users and persistence across fresh invocations. The Vercel Cron job runs at 15:00 UTC with `CRON_SECRET`; use the paid team plan for accurate scheduling. Do not share links until access tests pass.
+7. Real Slack callbacks and external assistant monitoring remain disabled on this independent deployment until the organization approves and configures the integrations. The existing private Sites pilot is unaffected; do not transfer live data without authorization.
+
+Official setup references: [Vercel Functions](https://vercel.com/docs/functions/runtimes/node-js), [Turso Marketplace](https://vercel.com/marketplace/tursocloud/database), [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), [Vercel cron security](https://vercel.com/docs/cron-jobs/manage-cron-jobs).

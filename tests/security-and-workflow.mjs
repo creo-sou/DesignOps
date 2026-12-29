@@ -5,7 +5,14 @@ import { DatabaseSync } from "node:sqlite";
 import worker from "../worker/core.js";
 const db=new DatabaseSync(":memory:");db.exec(fs.readFileSync(new URL("../drizzle/0000_initial.sql",import.meta.url),"utf8"));db.exec(fs.readFileSync(new URL("../drizzle/0001_checkins.sql",import.meta.url),"utf8"));
 db.exec(fs.readFileSync(new URL("../drizzle/0002_assistant.sql",import.meta.url),"utf8"));
-const DB={prepare(sql){return {bind(...params){return {sql,params,async first(){return db.prepare(sql).get(...params)||null},async all(){return{results:db.prepare(sql).all(...params)}},async run(){const x=db.prepare(sql).run(...params);return{meta:{changes:Number(x.changes)}}}}}}},async batch(xs){db.exec("BEGIN");try{let results=[];for(const x of xs){results.push(await x.run())}db.exec("COMMIT");return results}catch(e){db.exec("ROLLBACK");throw e}}};
+let DB={prepare(sql){return {bind(...params){return {sql,params,async first(){return db.prepare(sql).get(...params)||null},async all(){return{results:db.prepare(sql).all(...params)}},async run(){const x=db.prepare(sql).run(...params);return{meta:{changes:Number(x.changes)}}}}}}},async batch(xs){db.exec("BEGIN");try{let results=[];for(const x of xs){results.push(await x.run())}db.exec("COMMIT");return results}catch(e){db.exec("ROLLBACK");throw e}}};
+if(process.env.DESIGNOPS_TEST_DB==='libsql'){
+ const {createClient}=await import('@libsql/client'); const {database}=await import('../vercel/db.js');
+ const client=createClient({url:'file::memory:'});
+ for(const name of ['0000_initial.sql','0001_checkins.sql','0002_assistant.sql'])await client.executeMultiple(fs.readFileSync(new URL('../drizzle/'+name,import.meta.url),'utf8'));
+ DB=database(client);
+ process.on('exit',()=>client.close());
+}
 const env={DB,OWNER_EMAIL:"lead@example.com",BOOTSTRAP_TOKEN:"test-secret-setup",BRIEF_TOKEN:"test-secret-brief"};const ctx={waitUntil(){}};
 const origin="https://pilot.example";
 const lead={id:"lead-user",email:"lead@example.com"};
@@ -115,7 +122,7 @@ assert.ok((await st(lead)).requests.find(x=>x.id===newBrief.id).events.some(x=>x
 console.log("PASS: private assistant access, lead-only MCP, minimal inbox, receipt deduplication, explicit assignment and acceptance, stale write and reassignment rejection.");
 const lateDate=(await st(lead)).checkinDate;
 const expectedAt=new Date(Date.now()-3*3600000).toISOString();
-db.prepare("INSERT INTO designer_checkins(id,request_id,member_id,work_date,expected,expected_at,created_at) VALUES(?,?,?,?,1,?,?)").run(crypto.randomUUID(),newBrief.id,a,lateDate,expectedAt,expectedAt);
+await DB.prepare("INSERT INTO designer_checkins(id,request_id,member_id,work_date,expected,expected_at,created_at) VALUES(?,?,?,?,1,?,?)").bind(crypto.randomUUID(),newBrief.id,a,lateDate,expectedAt,expectedAt).run();
 let late=(await getInbox()).alerts.find(x=>x.requestId===newBrief.id&&x.kind==="missed_checkin");assert.ok(late);
 await req("/api/checkin",{who:da,body:{request:newBrief.id,date:lateDate,stage:"working"},expect:200});
 assert.ok(!(await getInbox()).alerts.find(x=>x.key===late.key));

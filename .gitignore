@@ -10,3 +10,6 @@ dist/
 *.sqlite*
 *.db
 *.tar.gz
+
+.vercel/
+public/
