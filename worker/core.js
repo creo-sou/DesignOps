@@ -48,7 +48,7 @@ function changed(result){return Number(result?.meta?.changes||0)}
 async function memberFor(env,who,autoClaim=true){
  if(!who)return null;
  let m=await first(env,"SELECT * FROM members WHERE user_id=? AND active=1",who.id);
- if(m)return m;
+ if(m)return m.email===who.email?m:null;
  if(!autoClaim)return null;
  // A designer must authenticate using the exact invited email. The first login binds stable platform identity.
  let candidate=await first(env,"SELECT * FROM members WHERE email=? AND active=1 AND user_id IS NULL",who.email);

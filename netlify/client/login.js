@@ -1,0 +1,11 @@
+import {login,logout,handleAuthCallback,acceptInvite,recoverPassword,requestPasswordRecovery,getUser} from '@netlify/identity';
+const $=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+function next(){const v=params.get('next');if(!v||!v.startsWith('/')||v.startsWith('//')||v.includes('\\'))return '/';const u=new URL(v,location.origin);return u.origin===location.origin&&(/^\/(lead|designer)(\/checkin)?$/.test(u.pathname)||/^\/brief\/[A-Za-z0-9_-]{15,100}$/.test(u.pathname))?u.pathname+u.search:'/'}
+const proceed=()=>location.replace(next());const show=t=>{$('feedback').textContent=t};let token='',kind='';
+$('login').onsubmit=async e=>{e.preventDefault();show('Signing in…');try{await login($('email').value.trim(),$('password').value);proceed()}catch{show('Unable to sign in. Check your invited email and password, or reset your password.')}};
+$('forgot').onclick=async()=>{if(!$('email').reportValidity())return;try{await requestPasswordRecovery($('email').value.trim());show('If the account exists, a password reset email will arrive shortly.')}catch{show('Unable to send a reset. Ask your design lead.')}};
+$('activate').onsubmit=async e=>{e.preventDefault();show('Activating…');try{if(kind==='invite')await acceptInvite(token,$('new-password').value);else await recoverPassword(token,$('new-password').value);token='';proceed()}catch{show('This link may have expired. Ask your design lead for a new invitation or reset.')}};
+$('signout').onclick=async()=>{try{await logout();location.replace('/login.html')}catch{show('Could not sign out. Try again.')}};
+(async()=>{try{const callback=await handleAuthCallback();if(callback?.type==='invite'||callback?.type==='recovery'){token=callback.token;kind=callback.type;if(!token)throw Error();$('login').classList.add('hidden');$('activate').classList.remove('hidden');$('title').textContent=kind==='invite'?'Activate your account':'Reset your password';$('detail').textContent='Choose a password for your DesignOps account.';return}
+if(params.get('action')==='switch'){$('login').classList.add('hidden');$('switch').classList.remove('hidden');return}
+if(callback?.user||await getUser())proceed()}catch{show('Sign-in is not configured or the invitation has expired. Contact your design lead.')}})();

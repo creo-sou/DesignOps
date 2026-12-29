@@ -1,5 +1,5 @@
 [build]
-  command = "npm run check && mkdir -p public"
+  command = "npm run check && node scripts/build-netlify.mjs"
   publish = "public"
   functions = "netlify/functions"
 

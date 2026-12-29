@@ -13,6 +13,11 @@ if(process.env.DESIGNOPS_TEST_DB==='libsql'){
  DB=database(client);
  process.on('exit',()=>client.close());
 }
+if(process.env.DESIGNOPS_TEST_DB==='postgres'){
+ const {PGlite}=await import('@electric-sql/pglite'); const {postgresDatabase}=await import('../netlify/lib/postgres.js');
+ const pg=new PGlite(); await pg.exec(fs.readFileSync(new URL('../netlify/database/migrations/0001_designops.sql',import.meta.url),'utf8'));
+ DB=postgresDatabase({query:async(s,a)=>{try{return await pg.query(s,a)}catch(e){console.error("PG test:",s,e.message);throw e}},transaction:f=>pg.transaction(t=>f(async(s,a)=>{try{return await t.query(s,a)}catch(e){console.error("PG batch test:",s,e.message);throw e}}))});
+}
 const env={DB,OWNER_EMAIL:"lead@example.com",BOOTSTRAP_TOKEN:"test-secret-setup",BRIEF_TOKEN:"test-secret-brief"};const ctx={waitUntil(){}};
 const origin="https://pilot.example";
 const lead={id:"lead-user",email:"lead@example.com"};
