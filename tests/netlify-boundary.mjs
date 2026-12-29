@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import handle,{config} from '../netlify/functions/designops.mjs';
 import daily,{config as schedule} from '../netlify/functions/daily-checkins.mjs';
-// CI never has real secrets; verify the actual deployed adapter fails closed.
+// Run the missing-config check in a clean process environment even when
+// the host supplies production configuration to its build command.
+for(const key of ['PUBLIC_ORIGIN','OWNER_EMAIL','CRON_SECRET','BRIEF_TOKEN','BOOTSTRAP_TOKEN','SESSION_SECRET'])delete process.env[key];
 assert.equal((await handle(new Request('https://pilot.example/lead'))).status,503);
 assert.equal((await daily()).status,503);
 assert.deepEqual(schedule,{schedule:'0 15 * * *'});
