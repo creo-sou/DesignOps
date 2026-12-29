@@ -1,5 +1,5 @@
 import {getConnectionString} from '@netlify/database';
-import {getUser} from '@netlify/identity';
+import {verifiedIdentity} from './identity.js';
 import pg from 'pg';
 import {postgresDatabase} from './postgres.js';
 import {createHandler} from '../../vercel/handler.js';
@@ -15,12 +15,6 @@ const unavailable=()=>new Response('Workspace setup is incomplete.',{status:503,
 export async function netlifyApplication(request){
  try{
   const env=environment();if(!env)return unavailable();
-  return await createHandler(env,{provider:'netlify',resolveIdentity:async()=>{
-   const user=await getUser();
-   // Only verified Identity accounts are accepted. If the authoritative
-   // identity service is unavailable, verified-email data is absent: fail closed.
-   if(!user?.confirmedAt||!user.id||!user.email)return null;
-   return {sub:user.id,email:user.email,name:user.name||''};
-  }})(request);
+  return await createHandler(env,{provider:'netlify',resolveIdentity:()=>verifiedIdentity(request,env.PUBLIC_ORIGIN)})(request);
  }catch{return unavailable()}
 }
