@@ -7,7 +7,7 @@ for(const key of ['PUBLIC_ORIGIN','OWNER_EMAIL','CRON_SECRET','BRIEF_TOKEN','BOO
 assert.equal((await handle(new Request('https://pilot.example/lead'))).status,503);
 assert.equal((await daily()).status,503);
 assert.deepEqual(schedule,{schedule:'0 15 * * *'});
-for(const p of ['/lead','/designer','/designer/checkin','/brief/:token','/api/:operation','/api/alerts/read','/auth/:action'])assert.ok(config.path.includes(p));
+for(const p of ['/lead','/designer','/designer/checkin','/brief/:token','/api/submit','/api/state','/api/member','/api/request','/api/alerts/read','/auth/:action'])assert.ok(config.path.includes(p));
 assert.ok(!config.path.includes('/api/cron/daily'));
 console.log('PASS: Netlify native route configuration, protected scheduled function, and missing-config fail-closed boundary.');
 import {createHandler} from '../vercel/handler.js';

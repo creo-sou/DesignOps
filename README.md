@@ -70,3 +70,9 @@ See [Netlify function routing](https://docs.netlify.com/build/functions/configur
 ### Requester self-service on Netlify
 
 Keep Identity registration **Invite only**. A requester opening the private brief link can ask for an invitation with an email on the configured exact work domain. The app checks the current brief token, the domain, same-origin request and rate limits before using the Netlify Identity invitation endpoint; the requester must accept the invitation and verify ownership of the mailbox. This grants access to the brief form, not the designer or lead workspace. Existing verified work-domain accounts may use the brief immediately. A requester who opens an invitation on a different device should reopen the original brief link after activating their account. The throttling ledger stores hashed addresses rather than raw emails. Designer invitations and assignment permissions remain separate.
+
+### Lead assistant and designer invitations
+
+The Netlify lead workspace uses the native Identity service for designer invitations: add a designer by exact email, then click **Email invite** and confirm the recipient. This does not authorize a requester or designer to manage other accounts. Verified requester email is prefilled in the intake form. The Netlify session cookie is server-issued, HttpOnly, and authoritative over any stale SDK cookie.
+
+The independent lead assistant bridge is disabled unless both distinct production-only secrets `LEAD_ASSISTANT_READ_TOKEN` and `LEAD_ASSISTANT_WRITE_TOKEN` are configured. The read scope is limited to the lead inbox, notification receipts, and aggregate release/check-in status. Assignment uses a separate secret, exact current revision and explicitly confirmed lead choice; no auto-assignment. Do not expose either secret in the browser, repo, logs or chat. Legacy Sites monitoring remains a separate deployment. The native scheduler records aggregate run metadata, not project data.
